@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SplitRoute | اسپلیت‌روت</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Animated Ambient Background -->
+  <div class="bg-orbs" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M4 12h6l3-5h7M10 12l3 5h7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="4" cy="12" r="2" fill="currentColor"/>
+            <circle cx="20" cy="7" r="2" fill="#38bdf8"/>
+            <circle cx="20" cy="17" r="2" fill="#22c55e"/>
+          </svg>
+        </div>
+        <div>
+          <h1 data-i18n="appName">اسپلیت‌روت</h1>
+          <p class="subtitle" data-i18n="appSubtitle">مسیریابی هوشمند VPN برای هر برنامه</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="status-pills">
+          <span id="pillAdmin" class="pill pill-warn" data-i18n="adminOff">بدون ادمین</span>
+          <span id="pillDriver" class="pill pill-warn" data-i18n="driverMissing">درایور نصب نیست</span>
+        </div>
+
+        <button id="btnLang" class="btn btn-ghost btn-sm" type="button">EN</button>
+
+        <button id="btnPower" class="power-btn off" type="button">
+          <span class="power-ring" aria-hidden="true"></span>
+          <span class="power-dot"></span>
+          <span id="powerLabel" data-i18n="engineOff">خاموش</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Alerts -->
+    <div id="adminBanner" class="banner banner-warn hidden">
+      <div class="banner-text">
+        <strong data-i18n="adminBannerTitle">دسترسی Administrator لازم است</strong>
+        <span data-i18n="adminBannerDesc">برای رهگیری و مسیریابی بسته‌های شبکه، برنامه باید با دسترسی ادمین اجرا شود.</span>
+      </div>
+      <button id="btnRestartAdmin" class="btn btn-warning btn-sm" type="button" data-i18n="restartAsAdmin">اجرا با دسترسی ادمین</button>
+    </div>
+
+    <div id="driverBanner" class="banner banner-info hidden">
+      <div class="banner-text">
+        <strong data-i18n="driverBannerTitle">درایور WinDivert نصب نیست</strong>
+        <span data-i18n="driverBannerDesc">برای جداسازی ترافیک برنامه‌ها، فایل‌های رسمی WinDivert 2.2.2 لازم است.</span>
+      </div>
+      <button id="btnInstallDriver" class="btn btn-primary btn-sm" type="button" data-i18n="installDriver">نصب خودکار WinDivert</button>
+    </div>
+
+    <div id="sysProxyBanner" class="banner banner-warn hidden">
+      <div class="banner-text">
+        <strong data-i18n="sysProxyBannerTitle">پروکسی سیستمی ویندوز روشن است!</strong>
+        <span id="sysProxyBannerDesc"></span>
+      </div>
+      <button id="btnDisableSysProxy" class="btn btn-warning btn-sm" type="button" data-i18n="disableSysProxy">خاموش کردن پروکسی سیستمی</button>
+    </div>
+
+    <div id="tunActiveBanner" class="banner banner-danger hidden">
+      <div class="banner-text">
+        <strong data-i18n="tunActiveBannerTitle">حالت TUN در VPN هنوز روشن است!</strong>
+        <span id="tunActiveBannerDesc" data-i18n="tunActiveBannerDesc">تا وقتی TUN روشن است، کل ویندوز (مثل Edge) Fake-IP می‌گیرد و از VPN رد می‌شود. در تنظیمات Arman VPN گزینه TUN را خاموش کنید (فقط متصل بماند تا پورت 10810 فعال باشد).</span>
+      </div>
+    </div>
+
+    <div id="errorBanner" class="banner banner-danger hidden">
+      <span id="errorBannerText"></span>
+      <button id="btnCloseError" class="btn btn-ghost btn-xs" type="button">✕</button>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="apps" type="button" data-i18n="tabApps">برنامه‌ها</button>
+      <button class="tab" data-tab="vpn" type="button" data-i18n="tabVpn">تنظیمات VPN</button>
+      <button class="tab" data-tab="monitor" type="button" data-i18n="tabMonitor">مانیتور زنده</button>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="content">
+      <!-- TAB 1: Apps & Rules -->
+      <section id="tab-apps" class="tab-panel active">
+        <div class="card mode-card">
+          <div class="mode-info">
+            <h2 data-i18n="routingModeTitle">حالت مسیریابی</h2>
+            <p id="modeHint" class="muted"></p>
+          </div>
+          <div class="segmented" role="group">
+            <button id="modeInclude" class="seg-btn active" type="button" data-i18n="modeInclude">فقط برنامه‌های انتخابی</button>
+            <button id="modeExclude" class="seg-btn" type="button" data-i18n="modeExclude">همه به جز انتخابی‌ها</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 data-i18n="selectedAppsTitle">فهرست برنامه‌ها</h2>
+              <span id="appsCount" class="muted small">0 برنامه</span>
+            </div>
+            <div class="toolbar">
+              <input id="appSearch" class="input input-sm" type="text" data-i18n-placeholder="searchApps" placeholder="جستجو در برنامه‌ها..." />
+              <button id="btnAddRunning" class="btn btn-primary btn-sm" type="button" data-i18n="addRunning">+ برنامه‌های در حال اجرا</button>
+              <button id="btnBrowseExe" class="btn btn-secondary btn-sm" type="button" data-i18n="browseExe">+ انتخاب فایل .exe</button>
+            </div>
+          </div>
+
+          <!-- One-Click Preset Packs -->
+          <div class="preset-bar">
+            <span class="muted small" data-i18n="presetPacksLabel">دسته‌های آماده:</span>
+            <button class="preset-btn" type="button" data-preset="browsers" data-i18n="presetBrowsers">🌐 مرورگرها</button>
+            <button class="preset-btn" type="button" data-preset="messengers" data-i18n="presetMessengers">💬 پیام‌رسان‌ها</button>
+            <button class="preset-btn" type="button" data-preset="dev" data-i18n="presetDev">💻 ابزارهای برنامه‌نویسی</button>
+          </div>
+
+          <div id="appsList" class="apps-list"></div>
+          <div id="appsEmpty" class="empty-state hidden">
+            <p data-i18n="noAppsSelected">هنوز برنامه‌ای اضافه نشده است.</p>
+            <p class="muted small" data-i18n="noAppsHint">از دکمه‌های بالا برای افزودن برنامه‌های در حال اجرا یا انتخاب فایل exe استفاده کنید.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 data-i18n="quickAddTitle">افزودن سریع برنامه‌های نصب‌شده</h2>
+            <button id="btnRefreshInstalled" class="btn btn-ghost btn-sm" type="button" data-i18n="refresh">به‌روزرسانی</button>
+          </div>
+          <div id="installedChips" class="chip-grid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: VPN / Proxy Settings -->
+      <section id="tab-vpn" class="tab-panel">
+        <div class="card">
+          <h2 data-i18n="backendTypeTitle">نوع اتصال VPN</h2>
+          <p class="muted small" data-i18n="backendTypeDesc">انتخاب کنید که ترافیک از کارت شبکه VPN سیستمی عبور کند یا از یک پروکسی محلی مثل v2rayN / Hiddify.</p>
+          <div class="backend-grid">
+            <button id="backendProxy" class="backend-option active" type="button">
+              <div class="backend-title" data-i18n="backendProxyTitle">پروکسی / فیلترشکن محلی</div>
+              <div class="muted small" data-i18n="backendProxyDesc">v2rayN، Hiddify، Clash، Nekoray، SOCKS5 / HTTP</div>
+            </button>
+            <button id="backendAdapter" class="backend-option" type="button">
+              <div class="backend-title" data-i18n="backendAdapterTitle">VPN سیستمی (کارت شبکه)</div>
+              <div class="muted small" data-i18n="backendAdapterDesc">WireGuard، OpenVPN، NordLynx، ProtonVPN، Cisco</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Proxy Config Panel -->
+        <div id="panelProxy" class="card">
+          <div class="card-header">
+            <h2 data-i18n="proxySettingsTitle">تنظیمات پروکسی</h2>
+            <div class="toolbar">
+              <button id="btnDetectProxies" class="btn btn-secondary btn-sm" type="button" data-i18n="detectProxies">تشخیص خودکار پورت‌ها</button>
+              <button id="btnTestProxy" class="btn btn-primary btn-sm" type="button" data-i18n="testProxy">تست اتصال</button>
+            </div>
+          </div>
+
+          <div id="detectedProxies" class="chip-grid mb-12"></div>
+          <div id="proxyTestResult" class="test-result hidden"></div>
+
+          <div class="form-grid">
+            <label class="field">
+              <span data-i18n="protocol">پروتکل</span>
+              <select id="proxyProtocol" class="input">
+                <option value="socks5">SOCKS5</option>
+                <option value="http">HTTP CONNECT</option>
+              </select>
+            </label>
+            <label class="field">
+              <span data-i18n="host">آدرس (Host)</span>
+              <input id="proxyHost" class="input" type="text" value="127.0.0.1" dir="ltr" />
+            </label>
+            <label class="field">
+              <span data-i18n="port">پورت</span>
+              <input id="proxyPort" class="input" type="number" min="1" max="65535" value="10808" dir="ltr" />
+            </label>
+            <label class="field">
+              <span data-i18n="username">نام کاربری (اختیاری)</span>
+              <input id="proxyUsername" class="input" type="text" dir="ltr" />
+            </label>
+            <label class="field">
+              <span data-i18n="password">رمز عبور (اختیاری)</span>
+              <input id="proxyPassword" class="input" type="password" dir="ltr" />
+            </label>
+          </div>
+
+          <label class="switch-row mt-12">
+            <input id="blockQuic" type="checkbox" checked />
+            <div>
+              <div data-i18n="blockQuicTitle">مسدودسازی QUIC (UDP 443) برای برنامه‌های پروکسی‌شده</div>
+              <div class="muted small" data-i18n="blockQuicDesc">باعث می‌شود مرورگرها (Chrome/Edge/Firefox) ترافیک را به‌صورت پایدار از روی TCP/پروکسی عبور دهند و IP لو نرود.</div>
+            </div>
+          </label>
+        </div>
+
+        <!-- System VPN Adapter Config Panel -->
+        <div id="panelAdapter" class="card hidden">
+          <div class="card-header">
+            <h2 data-i18n="adapterSettingsTitle">انتخاب کارت شبکه VPN و مستقیم</h2>
+            <button id="btnRefreshAdapters" class="btn btn-secondary btn-sm" type="button" data-i18n="refresh">به‌روزرسانی</button>
+          </div>
+
+          <div class="form-grid two-col">
+            <label class="field">
+              <span data-i18n="vpnAdapterLabel">کارت شبکه VPN</span>
+              <select id="vpnAdapterSelect" class="input"></select>
+            </label>
+            <label class="field">
+              <span data-i18n="directAdapterLabel">کارت شبکه اینترنت مستقیم (اختیاری / خودکار)</span>
+              <select id="directAdapterSelect" class="input"></select>
+            </label>
+          </div>
+
+          <div id="adapterTableWrap" class="mt-16 table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th data-i18n="colName">نام</th>
+                  <th data-i18n="colType">نوع</th>
+                  <th data-i18n="colIp">IPv4</th>
+                  <th data-i18n="colGateway">Gateway</th>
+                  <th data-i18n="colStatus">وضعیت</th>
+                </tr>
+              </thead>
+              <tbody id="adaptersTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- IP & Split Verification Card -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 data-i18n="ipCheckTitle">تست IP و تفکیک مسیر</h2>
+              <p class="muted small" style="margin:3px 0 0" data-i18n="ipCheckDesc">مقایسه آدرس IP عمومی اینترنت مستقیم با مسیر VPN/پروکسی.</p>
+            </div>
+            <button id="btnCheckIp" class="btn btn-secondary btn-sm" type="button">
+              <span id="ipCheckSpinner" class="spinner hidden"></span>
+              <span id="ipCheckLabel" data-i18n="checkIpBtn">بررسی IP فعلی</span>
+            </button>
+          </div>
+          <div id="ipCheckGrid" class="ip-grid">
+            <div class="ip-box">
+              <span class="muted small" data-i18n="ipDirectLabel">IP مسیر مستقیم / عادی</span>
+              <strong id="ipDirectVal" class="mono">-</strong>
+            </div>
+            <div class="ip-box">
+              <span class="muted small" data-i18n="ipVpnLabel">IP مسیر VPN / پروکسی</span>
+              <strong id="ipVpnVal" class="mono">-</strong>
+            </div>
+          </div>
+          <div id="ipDiagNote" class="test-result test-err hidden" style="margin-top:10px;margin-bottom:0"></div>
+        </div>
+
+        <!-- Advanced Settings Card -->
+        <div class="card">
+          <h2 class="mb-12" data-i18n="advancedSettingsTitle">تنظیمات پیشرفته</h2>
+          <div class="adv-list">
+            <label class="switch-row">
+              <input id="disableSysProxyOnStart" type="checkbox" checked />
+              <div>
+                <div data-i18n="disableSysProxyOnStartTitle">خاموش کردن خودکار پروکسی سیستمی ویندوز</div>
+                <div class="muted small" data-i18n="disableSysProxyOnStartDesc">وقتی موتور در حالت پروکسی روشن می‌شود، System Proxy ویندوز خاموش می‌شود تا مرورگرهایی مثل Edge/Chrome دور زده نشوند (هنگام توقف برگردانده می‌شود).</div>
+              </div>
+            </label>
+
+            <label class="switch-row">
+              <input id="matchByFilename" type="checkbox" checked />
+              <div>
+                <div data-i18n="matchFilenameTitle">تطبیق بر اساس نام فایل (.exe)</div>
+                <div class="muted small" data-i18n="matchFilenameDesc">حتی اگر برنامه‌هایی مثل Discord یا Chrome آپدیت شوند و مسیرشان عوض شود، همچنان در قانون باقی می‌مانند.</div>
+              </div>
+            </label>
+
+            <label class="switch-row">
+              <input id="matchFolderChildren" type="checkbox" checked />
+              <div>
+                <div data-i18n="matchFolderTitle">شامل زیربرنامه‌های داخل پوشه برنامه</div>
+                <div class="muted small" data-i18n="matchFolderDesc">پروسس‌های کمکی داخل پوشه برنامه (مثل language_server در Antigravity یا VS Code) هم خودکار از همان مسیر عبور می‌کنند.</div>
+              </div>
+            </label>
+
+            <label class="switch-row">
+              <input id="enableDnsBypass" type="checkbox" checked />
+              <div>
+                <div data-i18n="dnsBypassTitle">دور زدن DNS برای VPNهای Fake-IP (TUN)</div>
+                <div class="muted small" data-i18n="dnsBypassDesc">درخواست‌های DNS برنامه‌های مستقیم را از کارت شبکه Wi-Fi/Ethernet می‌فرستد تا Fake-IP (`198.18.x.x`) اتصالشان را قطع نکند.</div>
+              </div>
+            </label>
+
+            <div class="field inline-field">
+              <span data-i18n="directDnsLabel">آدرس DNS مستقیم</span>
+              <input id="directDns" class="input input-sm mono" type="text" value="8.8.8.8" dir="ltr" />
+            </div>
+
+            <label class="switch-row">
+              <input id="autoStartEngine" type="checkbox" />
+              <div>
+                <div data-i18n="autoStartTitle">روشن شدن خودکار موتور هنگام اجرای برنامه</div>
+                <div class="muted small" data-i18n="autoStartDesc">در صورت اجرا با دسترسی Administrator، SplitRoute بلافاصله پس از باز شدن فعال می‌شود.</div>
+              </div>
+            </label>
+
+            <label class="switch-row">
+              <input id="minimizeToTray" type="checkbox" checked />
+              <div>
+                <div data-i18n="minimizeTrayTitle">کوچک شدن کنار ساعت هنگام بستن پنجره</div>
+                <div class="muted small" data-i18n="minimizeTrayDesc">با زدن دکمه بستن پنجره، برنامه در پس‌زمینه کنار ساعت فعال می‌ماند (برای خروج کامل از منوی Tray استفاده کنید).</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="save-bar">
+          <span id="saveFeedback" class="muted small"></span>
+          <button id="btnSaveConfig" class="btn btn-primary" type="button" data-i18n="saveSettings">ذخیره تنظیمات</button>
+        </div>
+      </section>
+
+      <!-- TAB 3: Live Monitor -->
+      <section id="tab-monitor" class="tab-panel">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="muted small" data-i18n="statStatus">وضعیت موتور</span>
+            <strong id="statStatusVal">-</strong>
+          </div>
+          <div class="stat-card">
+            <span class="muted small" data-i18n="statActiveConns">اتصالات فعال</span>
+            <strong id="statActiveConns">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="muted small" data-i18n="statUpload">آپلود</span>
+            <strong id="statUpload" dir="ltr">0 B</strong>
+            <span id="statUpRate" class="rate-badge rate-up" dir="ltr">0 B/s</span>
+          </div>
+          <div class="stat-card">
+            <span class="muted small" data-i18n="statDownload">دانلود</span>
+            <strong id="statDownload" dir="ltr">0 B</strong>
+            <span id="statDownRate" class="rate-badge rate-down" dir="ltr">0 B/s</span>
+          </div>
+        </div>
+
+        <!-- Live Throughput SVG Chart -->
+        <div class="card chart-card">
+          <div class="card-header" style="margin-bottom:8px">
+            <h2 data-i18n="liveChartTitle">نمودار سرعت لحظه‌ای (۳۰ ثانیه اخیر)</h2>
+            <div class="chart-legend">
+              <span class="legend-item"><i class="dot-up"></i> <span data-i18n="statUpload">آپلود</span></span>
+              <span class="legend-item"><i class="dot-down"></i> <span data-i18n="statDownload">دانلود</span></span>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <svg id="speedChart" viewBox="0 0 600 130" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="gradUp" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.38" />
+                  <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.02" />
+                </linearGradient>
+                <linearGradient id="gradDown" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#22c55e" stop-opacity="0.42" />
+                  <stop offset="100%" stop-color="#22c55e" stop-opacity="0.02" />
+                </linearGradient>
+              </defs>
+              <line x1="0" y1="32" x2="600" y2="32" class="chart-grid" />
+              <line x1="0" y1="65" x2="600" y2="65" class="chart-grid" />
+              <line x1="0" y1="98" x2="600" y2="98" class="chart-grid" />
+              <path id="areaDown" fill="url(#gradDown)" d="" />
+              <path id="lineDown" fill="none" stroke="#22c55e" stroke-width="2.2" d="" />
+              <path id="areaUp" fill="url(#gradUp)" d="" />
+              <path id="lineUp" fill="none" stroke="#38bdf8" stroke-width="2.2" d="" />
+            </svg>
+            <span id="chartMaxLabel" class="chart-max mono">10 KB/s</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 data-i18n="liveLogsTitle">گزارش زنده اتصالات</h2>
+            <button id="btnClearLogs" class="btn btn-ghost btn-sm" type="button" data-i18n="clearLogs">پاک کردن</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th data-i18n="colTime">زمان</th>
+                  <th data-i18n="colApp">برنامه</th>
+                  <th data-i18n="colDest">مقصد</th>
+                  <th data-i18n="colRoute">مسیر</th>
+                  <th data-i18n="colResult">وضعیت</th>
+                </tr>
+              </thead>
+              <tbody id="logsTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Running Apps Modal -->
+  <div id="runningModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="card-header">
+        <h2 data-i18n="runningModalTitle">انتخاب از برنامه‌های در حال اجرا</h2>
+        <button id="btnCloseModal" class="btn btn-ghost btn-sm" type="button">✕</button>
+      </div>
+      <div class="toolbar mb-12">
+        <input id="runningSearch" class="input" type="text" data-i18n-placeholder="searchRunning" placeholder="جستجوی نام برنامه یا مسیر..." />
+        <button id="btnRefreshRunning" class="btn btn-secondary btn-sm" type="button" data-i18n="refresh">به‌روزرسانی</button>
+      </div>
+      <div id="runningList" class="modal-list"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="/static/i18n.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+psutil
+pywebview
+pystray
+pillow
+httpx
+pytest
