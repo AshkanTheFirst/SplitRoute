@@ -13,11 +13,14 @@ import urllib.request
 import webbrowser
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent
+from backend.paths import get_app_dir, get_bundle_dir
+
+BASE_DIR = get_app_dir()
+BUNDLE_DIR = get_bundle_dir()
 DATA_DIR = BASE_DIR / "data"
 LOG_PATH = DATA_DIR / "splitroute.log"
 WEBVIEW_CACHE_DIR = DATA_DIR / "webview_cache"
-ASSETS_DIR = BASE_DIR / "assets"
+ASSETS_DIR = BUNDLE_DIR / "assets"
 ICO_PATH = ASSETS_DIR / "splitroute.ico"
 APP_TITLE = "SplitRoute | اسپلیت‌روت"
 APP_USER_MODEL_ID = "SplitRoute.Desktop.1"

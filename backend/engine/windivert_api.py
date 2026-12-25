@@ -9,7 +9,9 @@ import sys
 from pathlib import Path
 from typing import Optional
 
-BASE_DIR = Path(__file__).resolve().parent.parent.parent
+from backend.paths import get_bundle_dir
+
+BASE_DIR = get_bundle_dir()
 WINDIVERT_DIR = BASE_DIR / "vendor" / "windivert" / "x64"
 WINDIVERT_DLL = WINDIVERT_DIR / "WinDivert.dll"
 WINDIVERT_SYS = WINDIVERT_DIR / "WinDivert64.sys"

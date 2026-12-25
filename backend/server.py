@@ -29,9 +29,10 @@ from backend.network_info import (
     set_windows_system_proxy_enabled,
     test_proxy,
 )
+from backend.paths import get_bundle_dir
 from setup_windivert import install_windivert
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+BASE_DIR = get_bundle_dir()
 UI_DIR = BASE_DIR / "ui"
 
 

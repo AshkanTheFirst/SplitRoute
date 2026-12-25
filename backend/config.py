@@ -10,7 +10,9 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+from backend.paths import get_app_dir
+
+BASE_DIR = get_app_dir()
 DATA_DIR = BASE_DIR / "data"
 DEFAULT_CONFIG_PATH = DATA_DIR / "config.json"
 
